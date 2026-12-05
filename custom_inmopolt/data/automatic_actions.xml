@@ -18,7 +18,8 @@
             <field name="code">model.inmopolt_create_subscription_invoices()</field>
             <field name="interval_number">1</field>
             <field name="interval_type">days</field>
-            <field name="nextcall" eval="(datetime.now() + timedelta(minutes=7)).strftime('%Y-%m-%d %H:%M:%S')"/>
+            <!-- Sin nextcall: si se define aqui, cada actualizacion del modulo mueve la hora de
+                 ejecucion. La hora (nocturna) se fija una vez desde la interfaz. -->
         </record>
 
     </data>

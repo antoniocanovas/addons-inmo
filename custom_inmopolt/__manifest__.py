@@ -3,7 +3,7 @@
 
 {
     'name': 'Custom Inmopolt',
-    'version': '19.0.1.0.1',
+    'version': '19.0.1.0.2',
     'category': 'Sales',
     "license": "AGPL-3",
     'website': "https://ingenieriacloud.com",

@@ -123,6 +123,46 @@ Los datos no se perdieron: 4.371 de 4.451 tickets tienen inmueble. El botón **T
 
 ---
 
+## 5. Errores del log al actualizar: filas huérfanas y etiquetas repetidas
+
+Al actualizar `custom_inmopolt` (11:33) el log mostró estos errores, que venían de antes:
+
+```
+ERROR odoo.schema: column "x_contrato_id" of relation "x_drivedoc_contrato_rel" contains null values
+ERROR odoo.schema: column "x_ticket_id" of relation "x_drivedoc_ticket_rel" contains null values
+WARNING ir_model: Two fields (x_con_aseos_id, x_aseos_id) of crm.lead() have the same label: Aseos.
+```
+
+**5a. Filas huérfanas en las tablas que enlazan documentos de Drive con tickets y contratos.** Los campos `x_ticket_id` y `x_contrato_id` son obligatorios, pero había 6 filas vacías, restos de tickets o contratos borrados en 2022 y 2023 que no se veían en ningún sitio:
+- en `x_drivedoc_ticket_rel`: ids 279 y 300;
+- en `x_drivedoc_contrato_rel`: ids 266, 275, 278 y 295.
+
+Se han borrado y se ha añadido el `NOT NULL` que Odoo intentaba crear. Desaparecen los dos errores y el aviso "Missing not-null constraint" de cada arranque. Los documentos (`x_drivedocs`) no se tocan.
+
+**5b. Etiquetas repetidas en `crm.lead`.** Son 7 parejas de campos de Studio del formulario de oportunidad (vista 3504, pestaña Inmueble). Cada pareja tiene un campo en la columna "Requerimientos" (lo que pide el cliente) y otro en "Esta propuesta" (lo que ofrece el inmueble). Se renombran las etiquetas (`es_ES` y `en_US`):
+
+| Requerimiento | Propuesta |
+|---|---|
+| `x_para_alquiler_id` → Alquiler (requerimiento) | `x_con_para_alquiler_id` → Alquiler (propuesta) |
+| `x_aseos_id` → Aseos (requerimiento) | `x_con_aseos_id` → Aseos (propuesta) |
+| `x_habitaciones_id` → Habitaciones (requerimiento) | `x_con_habitaciones_id` → Habitaciones (propuesta) |
+| `x_tipo_inmueble_id` → Tipo de inmueble (requerimiento) | `x_con_tipo_inmueble_id` → Tipo de inmueble (propuesta) |
+| `x_para_vacacional` → Vacacional (requerimiento) | `x_con_para_vacacional_id` → Vacacional (propuesta) |
+| `x_para_comprar_id` → Venta (requerimiento) | `x_con_para_comprar_id` → Venta (propuesta) |
+| `x_zona_id` → Zona (requerimiento) | `x_con_zona_id` → Zona (propuesta) |
+
+`type` / `x_tipo`, que comparten la etiqueta "Tipo", no se tocan: son campos distintos, uno estándar y otro de Studio.
+
+- **Script:** `limpieza_rel_y_etiquetas.py`.
+- **Copia:** `backups/limpieza_rel_y_etiquetas_backup_20261212.json` (las 6 filas borradas y las etiquetas anteriores).
+- **Comprobado:** en una shell nueva ya no aparecen los avisos de estas tablas. Las etiquetas salen bien, los formularios de CRM y del ticket cargan, y el servicio no registra errores.
+
+**Deshacer:** volver a insertar las filas desde el JSON (antes hay que quitar el `NOT NULL`, porque las filas tienen el campo vacío) y restaurar `field_description` desde el JSON.
+
+Sigue saliendo el aviso `Missing not-null constraint on sale.order.log.amount_signed`. Es del módulo estándar de suscripciones; no hay que hacer nada.
+
+---
+
 ## Contenido de esta carpeta
 
 | Fichero | Qué es |
@@ -133,7 +173,8 @@ Los datos no se perdieron: 4.371 de 4.451 tickets tienen inmueble. El botón **T
 | `cambio_contacto_datos.py` | Script de shell de Odoo: nombre, dirección y correo en Contacto (5740) |
 | `cambio_correo_web.py` | Script de shell de Odoo: correo en el pie (3872) y la cabecera (5736) |
 | `fix_helpdesk_2610.py` | Script de shell de Odoo: corrección y activación de la vista 2610 |
-| `backups/` | Estado anterior de la acción 631 y de las vistas 3561, 3872, 5736, 5740 y 2610 (también en `/root/` del servidor) |
+| `limpieza_rel_y_etiquetas.py` | Script de shell de Odoo: filas huérfanas de documentos y etiquetas de `crm.lead` |
+| `backups/` | Estado anterior de la acción 631, de las vistas 3561, 3872, 5736, 5740 y 2610, de las 6 filas borradas y de las etiquetas de `crm.lead` (también en `/root/` del servidor) |
 
 Los scripts ya se han ejecutado; **no volver a lanzarlos**. Para ejecutar uno:
 

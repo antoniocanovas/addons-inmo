@@ -4,16 +4,39 @@
 > Es documentación temporal para poder retomar o deshacer los cambios de este día.
 > Si en esa fecha no ha habido incidencias, elimínala con un commit `[REM]`, como se hizo con `regularizacion_facturas_2026_12`.
 
-- **Servidor:** 212.227.178.52 (SSH puerto 22022, usuario root)
-- **Odoo:** `/opt/odoo/odoo`, configuración `/etc/odoo/odoo-inmopolt.conf` (puerto 9000, 4 workers)
-- **Base de datos:** `inmopolt` (Odoo 19 Enterprise), web id 1, compañía id 1
+- **Servidor:** el de producción de inmopolt. Los datos de acceso no se ponen aquí porque el repositorio es público.
+- **Odoo:** configuración `odoo-inmopolt.conf`, servicio `odoo-inmopolt`.
+- **Base de datos:** `inmopolt` (Odoo 19 Enterprise), web id 1, compañía id 1.
 
-Los cambios 2, 3 y 4 se hicieron **directamente en la base de datos de producción**. No están en el código de ningún módulo; esta carpeta es el único registro.
+Los cambios 2 a 5 se hicieron **directamente en la base de datos de producción**. No están en el código de ningún módulo; esta carpeta es el único registro.
 Las copias de seguridad están en `backups/` y también en `/root/` del servidor.
+
+**Lo que queda por hacer está al principio, en [Pendiente](#pendiente).**
 
 ---
 
-## 1. Informe de factura: títulos en el portal (código del repo, pendiente de desplegar)
+## Pendiente
+
+Estado revisado el 14/12/2026, por orden de prioridad.
+
+1. **Seguridad (urgente).** Hay un incidente de seguridad del 13–14/12 que no afecta a la base `inmopolt`. Los detalles y las acciones están en `PRIVADO_incidente_seguridad_2026_12_13.md`, junto a este fichero. Ese fichero no está en git (está en `.gitignore`) y solo existe en la copia local de quien lo creó.
+2. **Repositorio público.** `antoniocanovas/addons-inmo` es público. Hay que decidir si se hace privado; el historial contiene datos de acceso al servidor que se quitaron de este fichero el 14/12.
+3. **Acción 631 (apartado 2).** Todavía no se ha creado ningún recibo de propietario desde el cambio. Comprobar con el primero que la línea lleva el periodo del alquiler ("Cuota alquiler / 1 Mes … hasta …").
+4. **PDF guardados (apartado 1).** 4.968 recibos de los diarios de inquilino y propietario tienen PDF guardado, que es el que se descarga en el portal. Los generados antes de quitar los títulos (commits de julio y agosto de 2026) pueden seguir mostrando "Factura". Decidir si se regeneran o se dejan.
+5. **Pie de la web en inglés (apartado 3b).** Es entero el texto de ejemplo de Odoo. Traducirlo o quitar el inglés de la web.
+6. **`server_action_mass_edit`.**
+   - Comprobar que la edición masiva funciona con la versión de OCA (`server-ux`, 19.0.1.0.2), que sustituye a la 19.0.1.1.0 que había.
+   - Borrar en el servidor la carpeta que queda en `addons-inmo/server_action_mass_edit/`: solo tiene `__pycache__` y no se usa.
+7. **Formulario del ticket (apartado 4).** Abrir un ticket con un usuario y comprobar a la vista que aparecen Inmueble, Contrato, Ticket enlazado, Documentos y los botones de seguidores. La comprobación técnica ya está hecha.
+8. **A futuro:**
+   - Los datos de contacto de la web están escritos a mano (apartado 3b). Si cambian en la compañía, hay que cambiarlos también en la web.
+   - El contador de tickets del inmueble usa `read_group`, que está obsoleto (apartado 4).
+   - Odoo avisa de que `/xmlrpc` y `/jsonrpc` se eliminan en Odoo 22.
+9. **12/02/2027:** borrar esta carpeta.
+
+---
+
+## 1. Informe de factura: títulos en el portal (código del repo, desplegado el 12/12)
 
 **Problema.** El cambio anterior (commits `6452590` y `264e871`) quitaba "Factura", "Factura borrador", "Factura cancelada" y "Factura de proveedor" del PDF de los recibos de los diarios de propietario e inquilino (`company.pnt_journal_propietario_id` / `pnt_journal_inquilino_id`).
 En el portal (`/my/invoices/<id>`), las facturas sin PDF generado (`invoice_pdf_report_id` vacío) se muestran en modo proforma (`proforma_invoice=True`), tanto en la vista previa como en la descarga. Ese modo usa otra rama de títulos ("Factura proforma"…) que no estaba cubierta.
@@ -22,10 +45,8 @@ En el portal (`/my/invoices/<id>`), las facturas sin PDF generado (`invoice_pdf_
 
 La versión del módulo pasa a `19.0.1.0.2`.
 
-**Despliegue** (lo hace el usuario):
-1. `git pull` en `/opt/odoo/addons-inmo`.
-2. `-u custom_inmopolt` sobre `inmopolt`.
-3. Comprobarlo en el portal con un recibo de inquilino que no se haya enviado nunca.
+**Desplegado** el 12/12 a las 11:33 (`git pull` + `-u custom_inmopolt`).
+**Comprobado:** en modo normal y en proforma, RECIN/2026/003942 (inquilino, sin PDF guardado) y RECPR/2026/003566 (propietario) muestran solo el número. Una factura normal (FV1/26/002696) sigue mostrando "Factura" y "Factura proforma".
 
 **Cambios del mismo commit:**
 - Se borra del repositorio la copia de `server_action_mass_edit/`. En el servidor el módulo está instalado, pero Odoo lo carga desde `/opt/odoo/other-addons/server_action_mass_edit`, que va antes en `addons_path`, así que la copia de `addons-inmo` no se usaba.
